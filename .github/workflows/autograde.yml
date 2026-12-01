@@ -1,0 +1,79 @@
+name: Autograde
+
+on:
+  pull_request:
+    paths:
+      - "StudentUpload/**"
+  workflow_dispatch: # manual run from the Actions tab: grades every submission
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: autograde-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  grade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # Always grade with the graders from the base branch, so a PR can't
+      # change the grader that grades it.
+      - name: Use grading code from base branch
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          rm -rf GradingSystem
+          git checkout "$BASE_SHA" -- GradingSystem
+          chmod +x GradingSystem/*.sh
+
+      - name: Grade submissions
+        id: grade
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          REPORT_FILE: ${{ runner.temp }}/grading-report.md
+        run: |
+          set +e
+          chmod +x GradingSystem/*.sh
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            outside="$(git diff --name-only "$BASE_SHA" HEAD | grep -v '^StudentUpload/' || true)"
+            if [ -n "$outside" ]; then
+              export EXTRA_NOTE="⚠️ **This PR also changes files outside \`StudentUpload/\`** (teacher: review before merging):
+          $(echo "$outside" | sed 's/^/- `/; s/$/`/')"
+            fi
+            git diff --name-only --diff-filter=AMR "$BASE_SHA" HEAD | GradingSystem/run_grading.sh
+            status=$?
+          else
+            GradingSystem/run_grading.sh --all
+            status=$?
+          fi
+          if [ "$status" -eq 0 ]; then echo "all_passed=true"; else echo "all_passed=false"; fi >> "$GITHUB_OUTPUT"
+          cat "$REPORT_FILE" >> "$GITHUB_STEP_SUMMARY"
+
+      # Fork PRs get a read-only token, so this step may fail there;
+      # the results are still in the job summary.
+      - name: Comment results on PR
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh pr comment "$PR" --repo "${{ github.repository }}" --body-file "${{ runner.temp }}/grading-report.md"
+
+      - name: Fail if not all tests passed
+        if: steps.grade.outputs.all_passed != 'true'
+        run: |
+          echo "::error::Not every submission got full marks. See the job summary or the PR comment."
+          exit 1
