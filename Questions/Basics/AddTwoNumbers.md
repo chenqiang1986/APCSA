@@ -29,8 +29,6 @@ Put your file at:
 StudentUpload/<YourName>/Basics/AddTwoNumbers/Calculator.java
 ```
 
-👉 **[Click here to create this file on GitHub](https://github.com/chenqiang1986/APCSA/new/main?filename=StudentUpload/YourName/Basics/AddTwoNumbers/Calculator.java)**: change `YourName` in the path box to your own name, paste your code, then click **Commit changes…**
-
 - The class must be `public class Calculator`.
 - Do **not** add a `package` line.
 - You may add a `main` method for your own testing; the grader ignores it.

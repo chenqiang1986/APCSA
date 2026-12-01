@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>APCSA Practice</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="#">APCSA Practice</a>
+    <form id="name-form" autocomplete="off">
+      <label for="name">Your name</label>
+      <input id="name" placeholder="GitHub username" pattern="[A-Za-z0-9_\-]+" required
+             title="Letters, digits, - and _ only. No spaces.">
+      <button type="submit">Save</button>
+      <span id="name-status"></span>
+    </form>
+  </header>
+  <div class="layout">
+    <nav id="nav"><p class="muted">Loading…</p></nav>
+    <main id="content"></main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
